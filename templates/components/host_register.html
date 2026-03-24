@@ -1,0 +1,45 @@
+<!-- 主机登记页面 -->
+<div id="register-tab" class="page-container">
+    <div class="row justify-content-center">
+        <div class="col-xl-4 col-lg-5 col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0" style="font-size: 1rem;">新主机登记</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">主机别名</label>
+                        <input type="text" id="reg-name" class="form-control" placeholder="例如: 生产数据库-01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">主机 IP/域名</label>
+                        <input type="text" id="reg-host" class="form-control" placeholder="192.168.1.100">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">用户名</label>
+                        <input type="text" id="reg-username" class="form-control" placeholder="root">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">密码</label>
+                        <input type="password" id="reg-password" class="form-control" placeholder="SSH 登录密码">
+                    </div>
+                    <button onclick="registerHost()" class="btn btn-primary w-100 py-2 fw-bold">立即保存主机信息</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-lg-5 col-md-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0" style="font-size: 1rem;">已登记主机库</h5>
+                    <button onclick="loadSavedHosts()" class="btn btn-xs btn-outline-light">刷新列表</button>
+                </div>
+                <div class="card-body p-0" style="max-height: 500px; overflow-y: auto;">
+                    <div id="register-hosts-list">
+                        <!-- 由 JS 填充 -->
+                        <div class="p-3 text-center text-muted">正在加载...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

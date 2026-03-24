@@ -1,0 +1,14 @@
+[
+    {
+        "host": "192.168.66.100",
+        "username": "root",
+        "password": "gAAAAABpwkbiQBIUSBMSdwO9MbvEgBIhjoUQWuiTDlvVCcLJOkYKODueRLvNcmdOvkL41hgqwREm6SuVmyrT9dWNF4AmqDZp8w==",
+        "name": "python66.100"
+    },
+    {
+        "host": "192.168.66.99",
+        "username": "root",
+        "password": "gAAAAABpwkbiGPVXvPhTz-N0sLP3xFiubLp96YU-68AK42WDqOAmfYNoJukDwQGa4EpTj7Tqd52gnIBDI7wiB1nRDkUjAvmQcQ==",
+        "name": "python1"
+    }
+]

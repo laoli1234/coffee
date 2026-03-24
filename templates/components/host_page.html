@@ -1,0 +1,69 @@
+<!-- 父页面：主机管理 -->
+<div class="card">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <span>连接新主机</span>
+        <span id="connection-status" class="badge bg-secondary status-badge">未连接</span>
+    </div>
+    <div class="card-body">
+        <div class="mb-2">
+            <label class="form-label small mb-1">服务器别名</label>
+            <input type="text" id="name" class="form-control form-control-sm" placeholder="开发测试机">
+        </div>
+        <div class="mb-2">
+            <label class="form-label small mb-1">主机 (IP/域名)</label>
+            <input type="text" id="host" class="form-control form-control-sm" placeholder="192.168.1.100">
+        </div>
+        <div class="mb-2">
+            <label class="form-label small mb-1">用户名</label>
+            <input type="text" id="username" class="form-control form-control-sm" placeholder="root">
+        </div>
+        <div class="mb-2">
+            <label class="form-label small mb-1">密码</label>
+            <input type="password" id="password" class="form-control form-control-sm">
+        </div>
+        <div class="mb-2 form-check small">
+            <input type="checkbox" class="form-check-input" id="save-host-check" checked>
+            <label class="form-check-label" for="save-host-check">保存此主机</label>
+        </div>
+        <button onclick="testConnection()" class="btn btn-primary btn-sm w-100 py-1">立即连接</button>
+    </div>
+</div>
+
+<!-- 文件传输 (SFTP) 模块 -->
+<div class="card border-warning mt-3">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center py-2">
+        <span class="fw-bold" style="font-size: 0.85rem;">文件传输 (SFTP)</span>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-dark text-white me-2" id="current-dir-badge" style="font-size: 0.6rem;">/tmp</span>
+            <button onclick="socket.emit('ssh_input', { data: 'pwd\n' })" class="btn btn-xs btn-outline-dark p-0 px-1" title="刷新当前目录" style="font-size: 0.6rem; border: 1px solid #000;">
+                🔄
+            </button>
+        </div>
+    </div>
+    <div class="card-body py-2">
+        <div class="mb-2">
+            <label class="form-label small fw-bold mb-1" style="font-size: 0.75rem;">上传到当前目录</label>
+            <input type="text" id="upload-path" class="form-control form-control-sm mb-1 bg-light" style="font-size: 0.7rem;" readonly>
+            <input type="file" id="upload-file" class="form-control form-control-sm mb-1" style="font-size: 0.7rem;">
+            <button onclick="uploadFile()" class="btn btn-warning btn-sm w-100 py-0" style="font-size: 0.75rem; height: 24px;">开始上传</button>
+        </div>
+        <hr class="my-2">
+        <div class="mb-1">
+            <label class="form-label small fw-bold mb-1" style="font-size: 0.75rem;">从服务器下载文件</label>
+            <div class="input-group input-group-sm">
+                <input type="text" id="download-path" class="form-control" placeholder="文件名" style="font-size: 0.7rem;">
+                <button onclick="downloadFile()" class="btn btn-outline-warning py-0" style="font-size: 0.75rem;">下载</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span>已保存主机</span>
+        <button onclick="loadSavedHosts()" class="btn btn-xs btn-outline-light">刷新</button>
+    </div>
+    <div class="card-body p-0" id="saved-hosts-list" style="max-height: 300px; overflow-y: auto;">
+        <div class="p-3 text-center text-muted">暂无保存的主机</div>
+    </div>
+</div>

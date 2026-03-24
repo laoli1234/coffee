@@ -1,0 +1,37 @@
+body { background-color: #f8f9fa; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.card { box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: none; margin-bottom: 20px; }
+.terminal-container { background-color: #000; color: #fff; padding: 0; overflow: hidden; border-radius: 5px; width: 100%; }
+.system-logs-container { height: 250px; font-size: 0.85rem; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background-color: #212529; color: #00ff00; font-family: 'Courier New', monospace; padding: 15px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; }
+#ssh-terminal { height: 550px; min-height: 300px; border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }
+.terminal-footer { background-color: #1a1e21; border: 1px solid #2d3238; border-top: none; padding: 5px 10px; border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }
+.software-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+.software-item:last-child { border-bottom: none; }
+.status-badge { font-size: 0.75rem; padding: 2px 6px; border-radius: 12px; }
+.info-label { font-weight: bold; color: #6c757d; font-size: 0.85rem; }
+.info-value { font-weight: 500; font-size: 0.95rem; color: #333; }
+.saved-host-item { cursor: pointer; padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+.saved-host-item:hover { background-color: #f0f4f8; }
+.saved-host-info { flex-grow: 1; overflow: hidden; }
+.saved-host-name { font-weight: bold; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saved-host-meta { font-size: 0.7rem; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-pills .nav-link { color: #6c757d; border-radius: 5px; margin-right: 5px; font-size: 0.9rem; padding: 6px 12px; }
+.nav-pills .nav-link.active { background-color: #0d6efd; color: #fff; font-weight: bold; }
+.nav-tabs .nav-link { color: #6c757d; font-size: 0.9rem; font-weight: 500; }
+.nav-tabs .nav-link.active { font-weight: bold; color: #0d6efd; border-bottom: 3px solid #0d6efd; }
+.card-header { font-weight: bold; font-size: 0.85rem; padding: 8px 15px; }
+.btn-warning { background-color: #ffc107; border-color: #ffc107; color: #000; font-weight: bold; }
+.btn-xs { padding: 1px 5px; font-size: 0.75rem; line-height: 1.5; border-radius: 3px; }
+.page-container { display: none; }
+.page-active { display: block; }
+#active-host-display { font-weight: bold; color: #0d6efd; }
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+    #ssh-terminal { height: 450px; }
+    #system-logs { height: 150px; }
+}
+@media (max-width: 768px) {
+    body { padding: 10px; }
+    #ssh-terminal { height: 400px; }
+    .col-md-2, .col-md-10, .col-md-4, .col-md-8 { width: 100%; }
+}

@@ -1,0 +1,114 @@
+<!-- 子页面：功能管理面板 -->
+<div id="panel-page" class="page-container">
+    <div class="row">
+        <!-- 终端与日志栏 (中间 col-md-8) -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <span id="terminal-title">SSH 终端</span>
+                    <div>
+                        <button onclick="sendCtrlC()" class="btn btn-sm btn-outline-danger me-2">中断 (Ctrl+C)</button>
+                        <button onclick="terminal.clear()" class="btn btn-sm btn-outline-light">重置</button>
+                    </div>
+                </div>
+                <div class="terminal-container" id="ssh-terminal"></div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <span>任务执行日志</span>
+                    <button onclick="document.getElementById('system-logs').innerHTML='<div>等待任务...</div>'" class="btn btn-sm btn-outline-light">清空</button>
+                </div>
+                <div class="terminal-container" id="system-logs">
+                    <div>等待任务...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 管理与监控栏 (右侧 col-md-4) -->
+        <div class="col-md-4">
+            <div class="card mb-4 border-warning">
+                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                    <span>文件传输 (SFTP)</span>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-dark text-white me-2" id="current-dir-badge" style="font-size: 0.6rem;">/tmp</span>
+                        <button onclick="socket.emit('ssh_input', { data: 'pwd\n' })" class="btn btn-xs btn-outline-dark p-0 px-1" title="刷新当前目录" style="font-size: 0.6rem; border: 1px solid #000;">
+                            🔄
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">上传到当前目录</label>
+                        <input type="text" id="upload-path" class="form-control form-control-sm mb-2 bg-light" readonly>
+                        <input type="file" id="upload-file" class="form-control form-control-sm mb-2">
+                        <button onclick="uploadFile()" class="btn btn-warning btn-sm w-100">开始上传</button>
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">从服务器下载文件</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="download-path" class="form-control" placeholder="文件名或完整路径">
+                            <button onclick="downloadFile()" class="btn btn-outline-warning">下载</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <span>系统资源监控</span>
+                    <button onclick="refreshHostInfo()" class="btn btn-sm btn-light" id="btn-refresh">刷新</button>
+                </div>
+                <div class="card-body" id="host-info-container">
+                    <div class="text-center text-muted">加载中...</div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">主机常用软件安装</div>
+                <div class="card-body">
+                    {% for software in software_list %}
+                    <div class="software-item">
+                        <div>
+                            <span>{{ software }}</span>
+                            <span id="status-{{ software }}" class="badge bg-light text-dark ms-1" style="font-size: 0.7rem;">-</span>
+                        </div>
+                        <button id="btn-{{ software }}" onclick="installSoftware('{{ software }}')" class="btn btn-outline-success btn-sm">安装</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card mb-4 border-secondary">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <span>Docker 镜像快速部署</span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-light active" onclick="switchDockerMode('default')" id="btn-mode-default">官网镜像</button>
+                        <button type="button" class="btn btn-outline-light" onclick="switchDockerMode('custom')" id="btn-mode-custom">自定义</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="docker-default-list">
+                        {% for image in docker_image_list %}
+                        <div class="software-item">
+                            <div>
+                                <span>{{ image }}</span>
+                                <div id="docker-status-{{ image }}" class="text-muted" style="font-size: 0.7rem;">-</div>
+                            </div>
+                            <button id="btn-docker-{{ image }}" onclick="runDockerImage('{{ image }}')" class="btn btn-outline-secondary btn-sm">部署</button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div id="docker-custom-input" style="display: none;">
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">镜像地址 (如: mysql:5.7)</label>
+                            <input type="text" id="custom-docker-image" class="form-control form-control-sm mb-2" placeholder="registry.example.com/repo/image:tag">
+                            <button onclick="runCustomDockerImage()" class="btn btn-secondary btn-sm w-100">立即部署自定义镜像</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

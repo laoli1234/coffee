@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>远程服务器管理面板</title>
+    <!-- 第三方库 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+    
+    <!-- 本地样式 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- 顶部标题与导航 -->
+        <div class="row align-items-center mb-3">
+            <div class="col-md-4 d-flex align-items-center">
+                <div class="nav nav-pills" id="main-nav">
+                    <button class="nav-link" onclick="switchMainTab('register')" id="nav-register" type="button">主机登记</button>
+                    <button class="nav-link active" onclick="switchMainTab('single')" id="nav-single" type="button">单主机管理</button>
+                    <button class="nav-link" onclick="switchMainTab('batch')" id="nav-batch" type="button">批量管理</button>
+                </div>
+            </div>
+            <div class="col-md-4 text-center">
+                <h1 class="m-0">远程服务器管理面板</h1>
+            </div>
+            <div class="col-md-4 text-end">
+                <span class="text-muted small" id="active-host-display">未连接主机</span>
+                <span class="text-muted small ms-2">v1.0.0</span>
+            </div>
+        </div>
+
+        <!-- 子导航标签 (仅在单主机管理下显示) -->
+        <div class="row mb-3" id="sub-nav-row">
+            <div class="col-12">
+                <ul class="nav nav-tabs" id="sub-nav-tabs">
+                    <li class="nav-item">
+                        <button class="nav-link active" onclick="switchSubTab('host-tab')" id="tab-host-btn">主机管理</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" onclick="switchSubTab('monitor-tab')" id="tab-monitor-btn">主机监控</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" onclick="switchSubTab('software-tab')" id="tab-software-btn">软件安装</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Tab 内容区域 -->
+        <div class="tab-content">
+            <!-- 0. 主机登记 Tab -->
+            {% include 'components/host_register.html' %}
+
+            <!-- 1. 主机管理 Tab (包含连接、终端和 SFTP) -->
+            <div id="host-tab" class="page-container page-active">
+                <div class="row g-3">
+                    <div class="col-xl-3 col-lg-4 col-md-5">
+                        {% include 'components/host_page.html' %}
+                    </div>
+                    <div class="col-xl-9 col-lg-8 col-md-7">
+                        <div class="card mb-3">
+                            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
+                                <span id="terminal-title">交互式 SSH 终端</span>
+                                <div>
+                                    <button onclick="sendCtrlC()" class="btn btn-xs btn-outline-danger me-2">中断 (Ctrl+C)</button>
+                                    <button onclick="terminal.clear()" class="btn btn-xs btn-outline-light">重置</button>
+                                </div>
+                            </div>
+                            <div class="terminal-container" id="ssh-terminal" style="height: 550px;"></div>
+                        </div>
+                        {% include 'components/logs_window.html' %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1.1 批量管理 Tab -->
+            <div id="batch-tab" class="page-container">
+                {% include 'components/batch_page.html' %}
+            </div>
+
+            <!-- 2. 主机监控 Tab -->
+            <div id="monitor-tab" class="page-container">
+                <div class="row">
+                    <div class="col-lg-4">
+                        <div class="card mb-3">
+                            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                                <span>系统资源实时监控</span>
+                                <button onclick="refreshHostInfo()" class="btn btn-sm btn-light">刷新</button>
+                            </div>
+                            <div class="card-body" id="host-info-container">
+                                <div class="text-center text-muted p-5">请先连接服务器以查看监控数据</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-8">
+                        <!-- 容器信息 -->
+                        <div class="card mb-3 border-secondary">
+                            <div class="card-header bg-secondary text-white">Docker 容器状态 (所有)</div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive" style="max-height: 300px;">
+                                    <table class="table table-sm table-hover mb-0" id="docker-container-table">
+                                        <thead class="table-light sticky-top">
+                                            <tr>
+                                                <th>容器名称</th>
+                                                <th>镜像</th>
+                                                <th>状态</th>
+                                                <th>端口</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="docker-container-body">
+                                            <tr><td colspan="4" class="text-center text-muted">暂无数据</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 进程信息 -->
+                        <div class="card border-dark">
+                            <div class="card-header bg-dark text-white">系统进程监控 (TOP 20 CPU)</div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive" style="max-height: 400px;">
+                                    <table class="table table-sm table-hover mb-0" id="process-list-table">
+                                        <thead class="table-light sticky-top">
+                                            <tr>
+                                                <th>PID</th>
+                                                <th>用户</th>
+                                                <th>CPU%</th>
+                                                <th>MEM%</th>
+                                                <th>命令</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="process-list-body">
+                                            <tr><td colspan="5" class="text-center text-muted">暂无数据</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 软件安装 Tab (包含软件、Docker 和日志) -->
+            <div id="software-tab" class="page-container">
+                <div class="row g-3">
+                    <div class="col-xl-4 col-lg-4 col-md-6">
+                        <div class="card mb-3 h-100">
+                            <div class="card-header bg-success text-white">常用软件一键安装</div>
+                            <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                                {% for software in software_list %}
+                                <div class="software-item">
+                                    <span>{{ software }} <small id="status-{{ software }}" class="text-muted ms-1">-</small></span>
+                                    <button id="btn-{{ software }}" onclick="installSoftware('{{ software }}')" class="btn btn-outline-success btn-sm">安装</button>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-4 col-lg-4 col-md-6">
+                        <div class="card border-secondary h-100">
+                            <div class="card-header bg-secondary text-white">Docker 容器部署</div>
+                            <div class="card-body">
+                                <div class="btn-group btn-group-sm w-100 mb-3">
+                                    <button class="btn btn-outline-secondary active" onclick="switchDockerMode('default')" id="btn-mode-default">官网镜像</button>
+                                    <button class="btn btn-outline-secondary" onclick="switchDockerMode('custom')" id="btn-mode-custom">自定义</button>
+                                </div>
+                                <div id="docker-default-list" style="max-height: 400px; overflow-y: auto;">
+                                    {% for image in docker_image_list %}
+                                    <div class="software-item">
+                                        <span>{{ image }} <small id="docker-status-{{ image }}" class="text-muted ms-1">-</small></span>
+                                        <button id="btn-docker-{{ image }}" onclick="runDockerImage('{{ image }}')" class="btn btn-outline-secondary btn-sm">部署</button>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div id="docker-custom-input" style="display: none;">
+                                    <input type="text" id="custom-docker-image" class="form-control form-control-sm mb-2" placeholder="镜像地址">
+                                    <button onclick="runCustomDockerImage()" class="btn btn-secondary btn-sm w-100">部署镜像</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-4 col-lg-4 col-md-12">
+                        {% include 'components/logs_window.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 本地逻辑 -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

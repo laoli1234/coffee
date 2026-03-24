@@ -1,0 +1,173 @@
+<div class="row mb-3">
+    <div class="col-12">
+        <ul class="nav nav-pills bg-light p-1 rounded" id="batch-sub-nav">
+            <li class="nav-item">
+                <button class="nav-link active" onclick="switchBatchSubTab('batch-monitor')" id="btn-batch-monitor">批量状态监控</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="switchBatchSubTab('batch-install')" id="btn-batch-install">批量安装/部署</button>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- 批量监控页面 -->
+<div id="batch-monitor-section" class="batch-section active">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">所有主机实时监控面板</h5>
+            <button onclick="refreshAllHostsStatus()" class="btn btn-sm btn-light" id="btn-refresh-all">一键刷新所有主机</button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="batch-monitor-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;">状态</th>
+                            <th>主机别名 / IP</th>
+                            <th>操作系统</th>
+                            <th style="width: 150px;">CPU 负载</th>
+                            <th style="width: 150px;">内存使用</th>
+                            <th style="width: 150px;">磁盘空间</th>
+                            <th style="width: 120px;">运行时间</th>
+                            <th style="width: 80px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="batch-monitor-body">
+                        <!-- 由 JS 动态填充 -->
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                正在加载主机列表...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 批量安装页面 -->
+<div id="batch-install-section" class="batch-section" style="display: none;">
+    <div class="row g-3">
+        <!-- 主机选择列 -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <span>1. 选择目标主机</span>
+                    <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="checkbox" id="select-all-hosts" onclick="toggleSelectAllHosts(this)">
+                        <label class="form-check-label small" for="select-all-hosts">全选</label>
+                    </div>
+                </div>
+                <div class="card-body p-0" style="max-height: 600px; overflow-y: auto;" id="batch-install-hosts-list">
+                    <!-- JS 填充复选框列表 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 任务配置列 -->
+        <div class="col-md-8">
+            <!-- 常用软件安装卡片 -->
+            <div class="card shadow-sm mb-4 border-success">
+                <div class="card-header bg-success text-white">2a. 批量安装常用软件 (APT/YUM/DNF)</div>
+                <div class="card-body">
+                    <div class="row align-items-end g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small text-muted">选择要安装的软件</label>
+                            <select class="form-select" id="batch-software-select">
+                                <option value="">-- 请选择软件 --</option>
+                                {% for software in software_list %}
+                                <option value="sw:{{ software }}">{{ software }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-success w-100 fw-bold" onclick="startBatchTask('sw')">
+                                开始分发软件
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Docker 部署卡片 -->
+            <div class="card shadow-sm mb-4 border-secondary">
+                <div class="card-header bg-secondary text-white">2b. 批量部署 Docker 容器</div>
+                <div class="card-body">
+                    <div class="row align-items-end g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">部署模式</label>
+                            <select class="form-select" id="batch-docker-mode" onchange="toggleBatchDockerInput(this.value)">
+                                <option value="default">官方预设</option>
+                                <option value="custom">自定义镜像</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <div id="batch-docker-default-container">
+                                <label class="form-label fw-bold small text-muted">预设镜像</label>
+                                <select class="form-select" id="batch-docker-select">
+                                    <option value="">-- 选择镜像 --</option>
+                                    {% for image in docker_image_list %}
+                                    <option value="docker:{{ image }}">{{ image }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div id="batch-docker-custom-container" style="display: none;">
+                                <label class="form-label fw-bold small text-muted">镜像地址</label>
+                                <input type="text" id="batch-docker-custom-input" class="form-control" placeholder="如: redis:7.0">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-secondary w-100 fw-bold" onclick="startBatchTask('docker')">
+                                开始分发容器
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 任务执行日志汇总 -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <span>3. 任务分发日志汇总</span>
+                    <button onclick="clearBatchLogs()" class="btn btn-sm btn-outline-light">清空日志</button>
+                </div>
+                <div class="card-body p-0">
+                    <div id="batch-task-results" class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                        <div class="p-4 text-center text-muted">尚未开始任何批量任务</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .batch-section {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .status-dot {
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .status-online { background-color: #28a745; box-shadow: 0 0 5px #28a745; }
+    .status-offline { background-color: #dc3545; }
+    .status-unknown { background-color: #6c757d; }
+    
+    .batch-host-checkbox-item {
+        padding: 10px 15px;
+        border-bottom: 1px solid #eee;
+        transition: background 0.2s;
+        cursor: pointer;
+    }
+    .batch-host-checkbox-item:hover { background-color: #f8f9fa; }
+    .batch-host-checkbox-item label { cursor: pointer; width: 100%; display: block; }
+</style>
