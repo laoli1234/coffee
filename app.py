@@ -1,8 +1,3 @@
-import eventlet
-eventlet.monkey_patch()
-import eventlet.hubs
-eventlet.hubs.use_hub('selects')
-
 from flask import Flask, render_template, request, jsonify, send_file
 import paramiko
 import json
@@ -11,12 +6,6 @@ import sys
 import io
 import threading
 import time
-try:
-    import webview
-    GUI_AVAILABLE = True
-except ImportError:
-    GUI_AVAILABLE = False
-    import webbrowser
 from flask_cors import CORS
 from cryptography.fernet import Fernet
 from flask_socketio import SocketIO, emit
@@ -31,7 +20,7 @@ app = Flask(__name__,
             template_folder=resource_path('templates'),
             static_folder=resource_path('static'))
 CORS(app)
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode='eventlet')
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading')
 
 # 存储活跃的 SSH 频道
 # session_id -> {client, shell, thread}
@@ -596,10 +585,6 @@ def download_file():
     except Exception as e:
         return jsonify({"success": False, "message": f"下载失败: {str(e)}"})
 
-def start_flask():
-    """ 在独立线程中启动 Flask 服务 """
-    socketio.run(app, host='127.0.0.1', port=5000, debug=False, use_reloader=False)
-
 @app.route('/api/batch/hosts-status', methods=['POST'])
 def batch_hosts_status():
     """ 批量获取所有已保存主机的状态 (CPU/内存/磁盘) """
@@ -701,33 +686,7 @@ def batch_install():
         
     return jsonify({"success": True, "results": results})
 
-def open_browser():
-    """ 延迟打开浏览器，确保 Flask 已启动 """
-    time.sleep(1.5)
-    webbrowser.open("http://127.0.0.1:5000")
-
 if __name__ == '__main__':
-    if GUI_AVAILABLE:
-        # 启动 Flask 线程
-        flask_thread = threading.Thread(target=start_flask)
-        flask_thread.daemon = True
-        flask_thread.start()
-        
-        # 等待服务启动
-        time.sleep(1)
-        
-        # 创建原生窗口
-        window = webview.create_window(
-            'Coffee Manager - 远程服务器管理客户端', 
-            'http://127.0.0.1:5000',
-            width=1400,
-            height=900,
-            min_size=(1024, 768)
-        )
-        # 启动 webview 循环
-        webview.start()
-    else:
-        # 如果没有安装 webview，回退到浏览器模式
-        print("未检测到 webview 模块，正在以浏览器模式启动...")
-        threading.Thread(target=open_browser, daemon=True).start()
-        socketio.run(app, host='0.0.0.0', port=5000, debug=False)
+    host = os.environ.get('HOST', '0.0.0.0')
+    port = int(os.environ.get('PORT', '5000'))
+    socketio.run(app, host=host, port=port, debug=False, allow_unsafe_werkzeug=True)

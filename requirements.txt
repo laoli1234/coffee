@@ -3,5 +3,3 @@ paramiko
 flask-cors
 cryptography
 flask-socketio
-eventlet
-pywebview
